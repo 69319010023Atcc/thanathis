@@ -1,4 +1,3 @@
-// นำเข้า Firebase SDK ผ่าน CDN (ไม่ต้องรัน Build Step ก็ Deploy บน Vercel ได้ทันที)
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { 
     getFirestore, 
@@ -9,8 +8,9 @@ import {
     orderBy, 
     serverTimestamp 
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
 // ==========================================
-// 1. ตั้งค่า FIREBASE CONFIG
+// 1. ตั้งค่า FIREBASE CONFIG (โปรเจกต์ db-eduvex)
 // ==========================================
 const firebaseConfig = {
     apiKey: "AIzaSyAM3-m_d5Dizah7hkUISOYAr9EEX_prhI4",
@@ -22,24 +22,17 @@ const firebaseConfig = {
     measurementId: "G-7EC6CR8FSM"
 };
 
-// เริ่มต้นการทำงานของ Firebase
-let db = null;
-const isConfigured = firebaseConfig.apiKey !== "YOUR_API_KEY";
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
 
-if (isConfigured) {
-    const app = initializeApp(firebaseConfig);
-    db = getFirestore(app);
-}
-
-// ==========================================
-// 2. ระบบจัดการฟอร์มลงทะเบียนเข้าอบรม
-// ==========================================
 document.addEventListener('DOMContentLoaded', () => {
+    // ==========================================
+    // ส่วนที่ A: ระบบฟอร์มลงทะเบียน CAMPORA (หน้า register.html)
+    // ==========================================
     const regForm = document.getElementById('registrationForm');
     const registrantList = document.getElementById('registrantList');
     const totalCount = document.getElementById('totalCount');
 
-    // ตรวจสอบว่าอยู่ในหน้า register.html หรือไม่
     if (regForm) {
         regForm.addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -48,7 +41,6 @@ document.addEventListener('DOMContentLoaded', () => {
             const submitText = document.getElementById('submitText');
             const loadingSpinner = document.getElementById('loadingSpinner');
 
-            // ดึงค่าจากฟอร์ม
             const formData = {
                 role: document.getElementById('role').value,
                 userIdCode: document.getElementById('userIdCode').value.trim(),
@@ -56,24 +48,16 @@ document.addEventListener('DOMContentLoaded', () => {
                 department: document.getElementById('department').value.trim() || '-',
                 phone: document.getElementById('phone').value.trim(),
                 session: document.getElementById('session').value,
-                createdAt: isConfigured ? serverTimestamp() : new Date().toISOString()
+                createdAt: serverTimestamp()
             };
 
-            // สถานะกำลังบันทึก
             submitBtn.disabled = true;
             submitText.textContent = 'กำลังบันทึกข้อมูล...';
             loadingSpinner.classList.remove('hidden');
 
             try {
-                if (isConfigured && db) {
-                    // บันทึกลง Firebase Firestore Collection ชื่อ "campora_registrations"
-                    await addDoc(collection(db, "campora_registrations"), formData);
-                    showToast('ลงทะเบียนสำเร็จ! ข้อมูลถูกบันทึกเข้าสู่ระบบแล้ว', 'success');
-                } else {
-                    // โหมดทดสอบ (กรณีผู้ใช้ยังไม่ได้ใส่ Firebase Config)
-                    saveToLocalDemo(formData);
-                    showToast('บันทึกสำเร็จ (โหมดทดสอบ Local - กรุณาใส่ Firebase Config)', 'success');
-                }
+                await addDoc(collection(db, "campora_registrations"), formData);
+                showToast('ลงทะเบียนสำเร็จ! ข้อมูลถูกบันทึกเข้าสู่ระบบแล้ว', 'success');
                 regForm.reset();
             } catch (error) {
                 console.error("Error adding document: ", error);
@@ -86,23 +70,15 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ==========================================
-    // 3. ดึงข้อมูลผู้ลงทะเบียนแบบ Real-time
-    // ==========================================
     if (registrantList) {
-        if (isConfigured && db) {
-            const q = query(collection(db, "campora_registrations"), orderBy("createdAt", "desc"));
-            onSnapshot(q, (snapshot) => {
-                const items = [];
-                snapshot.forEach((doc) => items.push(doc.data()));
-                renderRegistrantList(items);
-            }, (error) => {
-                registrantList.innerHTML = `<div class="text-center py-6 text-red-500 text-sm">ไม่สามารถโหลดข้อมูลได้: ${error.message}</div>`;
-            });
-        } else {
-            // โหลดข้อมูลตัวอย่างจาก LocalStorage หากยังไม่ต่อ Firebase
-            renderLocalDemo();
-        }
+        const q = query(collection(db, "campora_registrations"), orderBy("createdAt", "desc"));
+        onSnapshot(q, (snapshot) => {
+            const items = [];
+            snapshot.forEach((doc) => items.push(doc.data()));
+            renderRegistrantList(items);
+        }, (error) => {
+            registrantList.innerHTML = `<div class="text-center py-6 text-red-500 text-sm">ไม่สามารถโหลดข้อมูลได้: ${error.message}</div>`;
+        });
     }
 
     function renderRegistrantList(items) {
@@ -129,41 +105,98 @@ document.addEventListener('DOMContentLoaded', () => {
         `).join('');
     }
 
-    // ฟังก์ชันสำรองสำหรับทดสอบก่อนใส่ Firebase Config
-    function saveToLocalDemo(data) {
-        const existing = JSON.parse(localStorage.getItem('campora_demo_reg') || '[]');
-        existing.unshift(data);
-        localStorage.setItem('campora_demo_reg', JSON.stringify(existing));
-        renderLocalDemo();
-    }
+    // ==========================================
+    // ส่วนที่ B: ระบบหน้า Login เดิม (เผื่อมีหน้า loginForm)
+    // ==========================================
+    const loginForm = document.getElementById('loginForm');
+    if (loginForm) {
+        const emailInput = document.getElementById('email');
+        const passwordInput = document.getElementById('password');
+        const togglePasswordBtn = document.getElementById('togglePassword');
+        const submitBtn = document.getElementById('submitBtn');
+        const loadingIcon = document.getElementById('loadingIcon');
+        const submitText = submitBtn.querySelector('span');
 
-    function renderLocalDemo() {
-        const existing = JSON.parse(localStorage.getItem('campora_demo_reg') || '[]');
-        renderRegistrantList(existing);
+        if (togglePasswordBtn) {
+            togglePasswordBtn.addEventListener('click', () => {
+                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+                passwordInput.setAttribute('type', type);
+                togglePasswordBtn.innerHTML = type === 'text'
+                    ? `<svg class="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.29 3.29m0 0a10.05 10.05 0 015.188-1.583c4.477 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411m0 0l-3.29-3.29" /></svg>`
+                    : `<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>`;
+            });
+        }
+
+        loginForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = emailInput.value.trim();
+            const password = passwordInput.value;
+
+            submitBtn.disabled = true;
+            submitText.textContent = 'กำลังตรวจสอบ...';
+            if (loadingIcon) loadingIcon.classList.remove('hidden');
+
+            try {
+                await new Promise(resolve => setTimeout(resolve, 1000));
+                if (email === 'admin@enterprise.com' && password === '12345678') {
+                    showToast('เข้าสู่ระบบสำเร็จ!', 'success');
+                } else {
+                    throw new Error('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+                }
+            } catch (error) {
+                showToast(error.message, 'error');
+                passwordInput.value = '';
+                passwordInput.focus();
+            } finally {
+                submitBtn.disabled = false;
+                submitText.textContent = 'ลงชื่อเข้าใช้';
+                if (loadingIcon) loadingIcon.classList.add('hidden');
+            }
+        });
     }
 });
 
-// ฟังก์ชันป้องกัน XSS
+// ==========================================
+// ฟังก์ชันเสริม (Utilities)
+// ==========================================
 function escapeHTML(str) {
     return String(str).replace(/[&<>'"]/g, tag => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
     }[tag]));
 }
 
-// ฟังก์ชันแจ้งเตือน Toast
-function showToast(message, type = 'success') {
-    const container = document.getElementById('toast-container');
-    if (!container) return;
+function showToast(message, type = 'error') {
+    const toastContainer = document.getElementById('toast-container');
+    if (!toastContainer) return;
 
     const toast = document.createElement('div');
-    const isSuccess = type === 'success';
-    toast.className = `toast-enter pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
-        isSuccess ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-800'
-    }`;
+    const isError = type === 'error';
+    const bgColor = isError ? 'bg-red-50' : 'bg-emerald-50';
+    const borderColor = isError ? 'border-red-200' : 'border-emerald-200';
+    const textColor = isError ? 'text-red-800' : 'text-emerald-800';
+    const iconColor = isError ? 'text-red-500' : 'text-emerald-500';
+
+    const iconSvg = isError
+        ? `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />`
+        : `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />`;
+
+    toast.className = `flex items-center w-full max-w-sm p-4 rounded-xl border shadow-lg ${bgColor} ${borderColor} toast-enter pointer-events-auto`;
     toast.innerHTML = `
-        <span>${isSuccess ? '✅' : '❌'}</span>
-        <span>${message}</span>
+        <div class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-lg ${iconColor}">
+            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">${iconSvg}</svg>
+        </div>
+        <div class="ml-3 text-sm font-medium ${textColor}">${message}</div>
+        <button type="button" class="ml-auto -mx-1.5 -my-1.5 p-1.5 inline-flex items-center justify-center h-8 w-8 rounded-lg hover:bg-black/5 ${textColor}" onclick="this.parentElement.remove()">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+        </button>
     `;
-    container.appendChild(toast);
-    setTimeout(() => toast.remove(), 3500);
+
+    toastContainer.appendChild(toast);
+
+    setTimeout(() => {
+        toast.classList.replace('toast-enter', 'toast-exit');
+        setTimeout(() => toast.remove(), 300);
+    }, 3000);
 }
