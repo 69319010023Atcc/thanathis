@@ -9,9 +9,6 @@ import {
     serverTimestamp 
 } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
-// ==========================================
-// 1. ตั้งค่า FIREBASE CONFIG (โปรเจกต์ db-eduvex)
-// ==========================================
 const firebaseConfig = {
     apiKey: "AIzaSyAM3-m_d5Dizah7hkUISOYAr9EEX_prhI4",
     authDomain: "db-eduvex.firebaseapp.com",
@@ -26,9 +23,6 @@ const app = initializeApp(firebaseConfig);
 const db = getFirestore(app);
 
 document.addEventListener('DOMContentLoaded', () => {
-    // ==========================================
-    // 2. ระบบฟอร์มลงทะเบียน CAMPORA (หน้า register.html)
-    // ==========================================
     const regForm = document.getElementById('registrationForm');
     const registrantList = document.getElementById('registrantList');
     const totalCount = document.getElementById('totalCount');
@@ -70,9 +64,6 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    // ==========================================
-    // 3. ดึงข้อมูลผู้ลงทะเบียนแบบ Real-time
-    // ==========================================
     if (registrantList) {
         const q = query(collection(db, "campora_registrations"), orderBy("createdAt", "desc"));
         onSnapshot(q, (snapshot) => {

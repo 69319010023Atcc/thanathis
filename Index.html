@@ -6,16 +6,11 @@
     <title>CAMPORA - ระบบตลาดกลางสั่งอาหาร วิทยาลัยเทคโนโลยีพณิชยการอยุธยา</title>
     <link rel="icon" href="./favicon.ico" type="image/x-icon">
     <link rel="manifest" href="./manifest.json">
-    <!-- Google Fonts: Prompt -->
-    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <!-- Tailwind CSS CDN (เพื่อความรวดเร็วในการจัด Layout) -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Custom CSS -->
     <link rel="stylesheet" href="./src/css/style.css">
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
 
-    <!-- Navbar -->
     <nav class="sticky top-0 z-50 bg-white/90 backdrop-blur-md border-b border-slate-200">
         <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between items-center h-16">
@@ -36,9 +31,8 @@
         </div>
     </nav>
 
-    <!-- Hero Section -->
-    <header class="bg-gradient-to-br from-orange-500 via-amber-500 to-orange-600 text-white py-14 px-4">
-        <div class="max-w-5xl mx-auto text-center">
+    <header class="relative overflow-hidden bg-gradient-to-br from-orange-500 via-amber-500 to-orange-600 text-white py-14 px-4">
+        <div class="max-w-5xl mx-auto text-center relative z-10">
             <span class="inline-block bg-white/20 backdrop-blur-sm text-white text-xs font-semibold px-3 py-1 rounded-full mb-4">
                 Campus Food Ordering Marketplace System
             </span>
@@ -59,7 +53,6 @@
         </div>
     </header>
 
-    <!-- Main Content: ตัวอย่างร้านค้า & สถานะ -->
     <main id="menu-preview" class="max-w-6xl mx-auto px-4 py-12">
         <div class="flex justify-between items-end mb-8">
             <div>
@@ -70,7 +63,6 @@
         </div>
 
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            <!-- Card 1 -->
             <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition">
                 <div class="h-44 bg-orange-100 flex items-center justify-center text-orange-500 font-semibold">
                     [รูปภาพ: ข้าวมันไก่ตอน]
@@ -88,7 +80,6 @@
                 </div>
             </div>
 
-            <!-- Card 2 -->
             <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition">
                 <div class="h-44 bg-amber-100 flex items-center justify-center text-amber-600 font-semibold">
                     [รูปภาพ: อาหารตามสั่ง]
@@ -106,7 +97,6 @@
                 </div>
             </div>
 
-            <!-- Card 3 -->
             <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm hover:shadow-md transition">
                 <div class="h-44 bg-emerald-100 flex items-center justify-center text-emerald-600 font-semibold">
                     [รูปภาพ: ชานมไข่มุก & น้ำปั่น]
@@ -126,7 +116,6 @@
         </div>
     </main>
 
-    <!-- Footer -->
     <footer class="bg-white border-t border-slate-200 py-8 text-center text-sm text-slate-500">
         <p>© 2026 CAMPORA - ระบบตลาดกลางสั่งอาหารภายในวิทยาลัยเทคโนโลยีพณิชยการอยุธยา</p>
     </footer>
