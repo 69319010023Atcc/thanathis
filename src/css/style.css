@@ -1,12 +1,9 @@
-/* นำเข้าฟอนต์ภาษาไทย Prompt จาก Google Fonts */
 @import url('https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap');
 
-/* บังคับใช้ฟอนต์ Prompt ทั้งหน้าเว็บ */
 body {
     font-family: 'Prompt', sans-serif;
 }
 
-/* Custom Scrollbar สำหรับกล่องรายชื่อ */
 ::-webkit-scrollbar {
     width: 6px;
 }
@@ -25,7 +22,6 @@ body {
     background: #94a3b8;
 }
 
-/* อนิเมชั่นสำหรับ Toast Notification (เด้งเข้า-ออกทางขวา) */
 .toast-enter {
     animation: slideInRight 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
 }
@@ -44,7 +40,6 @@ body {
     100% { transform: translateX(120%); opacity: 0; }
 }
 
-/* อนิเมชั่น Background Blob ให้ขยับช้าๆ เพิ่มมิติให้ UI */
 @keyframes blob {
     0% { transform: translate(0px, 0px) scale(1); }
     33% { transform: translate(30px, -50px) scale(1.1); }

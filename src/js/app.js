@@ -27,7 +27,7 @@ const db = getFirestore(app);
 
 document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
-    // ส่วนที่ A: ระบบฟอร์มลงทะเบียน CAMPORA (หน้า register.html)
+    // 2. ระบบฟอร์มลงทะเบียน CAMPORA (หน้า register.html)
     // ==========================================
     const regForm = document.getElementById('registrationForm');
     const registrantList = document.getElementById('registrantList');
@@ -70,6 +70,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
+    // ==========================================
+    // 3. ดึงข้อมูลผู้ลงทะเบียนแบบ Real-time
+    // ==========================================
     if (registrantList) {
         const q = query(collection(db, "campora_registrations"), orderBy("createdAt", "desc"));
         onSnapshot(q, (snapshot) => {
@@ -104,61 +107,8 @@ document.addEventListener('DOMContentLoaded', () => {
             </div>
         `).join('');
     }
-
-    // ==========================================
-    // ส่วนที่ B: ระบบหน้า Login เดิม (เผื่อมีหน้า loginForm)
-    // ==========================================
-    const loginForm = document.getElementById('loginForm');
-    if (loginForm) {
-        const emailInput = document.getElementById('email');
-        const passwordInput = document.getElementById('password');
-        const togglePasswordBtn = document.getElementById('togglePassword');
-        const submitBtn = document.getElementById('submitBtn');
-        const loadingIcon = document.getElementById('loadingIcon');
-        const submitText = submitBtn.querySelector('span');
-
-        if (togglePasswordBtn) {
-            togglePasswordBtn.addEventListener('click', () => {
-                const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-                passwordInput.setAttribute('type', type);
-                togglePasswordBtn.innerHTML = type === 'text'
-                    ? `<svg class="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.29 3.29m0 0a10.05 10.05 0 015.188-1.583c4.477 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411m0 0l-3.29-3.29" /></svg>`
-                    : `<svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>`;
-            });
-        }
-
-        loginForm.addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const email = emailInput.value.trim();
-            const password = passwordInput.value;
-
-            submitBtn.disabled = true;
-            submitText.textContent = 'กำลังตรวจสอบ...';
-            if (loadingIcon) loadingIcon.classList.remove('hidden');
-
-            try {
-                await new Promise(resolve => setTimeout(resolve, 1000));
-                if (email === 'admin@enterprise.com' && password === '12345678') {
-                    showToast('เข้าสู่ระบบสำเร็จ!', 'success');
-                } else {
-                    throw new Error('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
-                }
-            } catch (error) {
-                showToast(error.message, 'error');
-                passwordInput.value = '';
-                passwordInput.focus();
-            } finally {
-                submitBtn.disabled = false;
-                submitText.textContent = 'ลงชื่อเข้าใช้';
-                if (loadingIcon) loadingIcon.classList.add('hidden');
-            }
-        });
-    }
 });
 
-// ==========================================
-// ฟังก์ชันเสริม (Utilities)
-// ==========================================
 function escapeHTML(str) {
     return String(str).replace(/[&<>'"]/g, tag => ({
         '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
