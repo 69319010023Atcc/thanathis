@@ -1,0 +1,11 @@
+{
+  "name": "campora-marketplace",
+  "version": "1.0.0",
+  "description": "ระบบตลาดกลางสั่งอาหารภายในวิทยาลัยเทคโนโลยีพณิชยการอยุธยา (CAMPORA)",
+  "main": "index.html",
+  "scripts": {
+    "start": "npx serve ."
+  },
+  "keywords": ["CAMPORA", "Ayutthaya", "Food Marketplace", "Firebase"],
+  "license": "MIT"
+}
