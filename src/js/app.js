@@ -1,129 +1,169 @@
-/**
- * โครงสร้างสำหรับ Firebase Authentication (นำคอมเมนต์ออกเมื่อติดตั้ง Firebase SDK)
- * import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
- * import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-auth.js";
- * 
- * const firebaseConfig = {
- *   apiKey: "YOUR_API_KEY",
- *   authDomain: "YOUR_AUTH_DOMAIN",
- *   // ... setting อื่นๆ
- * };
- * const app = initializeApp(firebaseConfig);
- * const auth = getAuth(app);
- */
+// นำเข้า Firebase SDK ผ่าน CDN (ไม่ต้องรัน Build Step ก็ Deploy บน Vercel ได้ทันที)
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { 
+    getFirestore, 
+    collection, 
+    addDoc, 
+    onSnapshot, 
+    query, 
+    orderBy, 
+    serverTimestamp 
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+// ==========================================
+// 1. ตั้งค่า FIREBASE CONFIG
+// ==========================================
+const firebaseConfig = {
+    apiKey: "AIzaSyAM3-m_d5Dizah7hkUISOYAr9EEX_prhI4",
+    authDomain: "db-eduvex.firebaseapp.com",
+    projectId: "db-eduvex",
+    storageBucket: "db-eduvex.firebasestorage.app",
+    messagingSenderId: "1026025268829",
+    appId: "1:1026025268829:web:fc86cbbbfcb414e61f0fb4",
+    measurementId: "G-7EC6CR8FSM"
+};
 
+// เริ่มต้นการทำงานของ Firebase
+let db = null;
+const isConfigured = firebaseConfig.apiKey !== "YOUR_API_KEY";
+
+if (isConfigured) {
+    const app = initializeApp(firebaseConfig);
+    db = getFirestore(app);
+}
+
+// ==========================================
+// 2. ระบบจัดการฟอร์มลงทะเบียนเข้าอบรม
+// ==========================================
 document.addEventListener('DOMContentLoaded', () => {
-    // อ้างอิงถึง Elements ต่างๆ ใน DOM
-    const form = document.getElementById('loginForm');
-    const emailInput = document.getElementById('email');
-    const passwordInput = document.getElementById('password');
-    const togglePasswordBtn = document.getElementById('togglePassword');
-    const submitBtn = document.getElementById('submitBtn');
-    const loadingIcon = document.getElementById('loadingIcon');
-    const submitText = submitBtn.querySelector('span');
+    const regForm = document.getElementById('registrationForm');
+    const registrantList = document.getElementById('registrantList');
+    const totalCount = document.getElementById('totalCount');
 
-    // 1. ระบบ เปิด/ปิด การมองเห็นรหัสผ่าน (UX Improvement)
-    togglePasswordBtn.addEventListener('click', () => {
-        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
-        passwordInput.setAttribute('type', type);
-        
-        if (type === 'text') {
-            togglePasswordBtn.innerHTML = `
-                <svg class="h-5 w-5 text-blue-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.29 3.29m0 0a10.05 10.05 0 015.188-1.583c4.477 0 8.268 2.943 9.542 7a10.025 10.025 0 01-4.132 5.411m0 0l-3.29-3.29" />
-                </svg>`;
-        } else {
-            togglePasswordBtn.innerHTML = `
-                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
-                </svg>`;
-        }
-    });
+    // ตรวจสอบว่าอยู่ในหน้า register.html หรือไม่
+    if (regForm) {
+        regForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
 
-    // 2. จัดการเมื่อกดปุ่ม Login (ป้องกันสแปมคลิก และจำลองการเชื่อมต่อ API)
-    form.addEventListener('submit', async (e) => {
-        e.preventDefault(); // ป้องกันหน้าเว็บ Refresh
+            const submitBtn = document.getElementById('submitBtn');
+            const submitText = document.getElementById('submitText');
+            const loadingSpinner = document.getElementById('loadingSpinner');
 
-        const email = emailInput.value.trim();
-        const password = passwordInput.value;
+            // ดึงค่าจากฟอร์ม
+            const formData = {
+                role: document.getElementById('role').value,
+                userIdCode: document.getElementById('userIdCode').value.trim(),
+                fullName: document.getElementById('fullName').value.trim(),
+                department: document.getElementById('department').value.trim() || '-',
+                phone: document.getElementById('phone').value.trim(),
+                session: document.getElementById('session').value,
+                createdAt: isConfigured ? serverTimestamp() : new Date().toISOString()
+            };
 
-        // UI State: Loading
-        submitBtn.disabled = true;
-        submitBtn.classList.replace('bg-blue-600', 'bg-blue-400');
-        submitText.textContent = 'กำลังตรวจสอบ...';
-        loadingIcon.classList.remove('hidden');
+            // สถานะกำลังบันทึก
+            submitBtn.disabled = true;
+            submitText.textContent = 'กำลังบันทึกข้อมูล...';
+            loadingSpinner.classList.remove('hidden');
 
-        try {
-            /** 
-             * ส่วนนี้คือจุดที่คุณจะเอา Firebase มาเสียบ
-             * const userCredential = await signInWithEmailAndPassword(auth, email, password);
-             * const user = userCredential.user;
-             */
-            
-            // จำลองการดีเลย์ของเซิร์ฟเวอร์ (ลบออกเมื่อต่อ Firebase จริง)
-            await new Promise(resolve => setTimeout(resolve, 1500));
-
-            // ตรวจสอบข้อมูลจำลอง
-            if (email === 'admin@enterprise.com' && password === '12345678') {
-                showToast('เข้าสู่ระบบสำเร็จ!', 'success');
-                // window.location.href = 'dashboard.html'; // เปลี่ยนหน้าเมื่อสำเร็จ
-            } else {
-                throw new Error('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
+            try {
+                if (isConfigured && db) {
+                    // บันทึกลง Firebase Firestore Collection ชื่อ "campora_registrations"
+                    await addDoc(collection(db, "campora_registrations"), formData);
+                    showToast('ลงทะเบียนสำเร็จ! ข้อมูลถูกบันทึกเข้าสู่ระบบแล้ว', 'success');
+                } else {
+                    // โหมดทดสอบ (กรณีผู้ใช้ยังไม่ได้ใส่ Firebase Config)
+                    saveToLocalDemo(formData);
+                    showToast('บันทึกสำเร็จ (โหมดทดสอบ Local - กรุณาใส่ Firebase Config)', 'success');
+                }
+                regForm.reset();
+            } catch (error) {
+                console.error("Error adding document: ", error);
+                showToast('เกิดข้อผิดพลาด: ' + error.message, 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitText.textContent = 'ยืนยันการลงทะเบียน';
+                loadingSpinner.classList.add('hidden');
             }
+        });
+    }
 
-        } catch (error) {
-            console.error('Login Error:', error);
-            showToast(error.message || 'เกิดข้อผิดพลาดในการเชื่อมต่อ', 'error');
-            
-            // รีเซ็ตรหัสผ่านหากพิมพ์ผิด
-            passwordInput.value = '';
-            passwordInput.focus();
-        } finally {
-            // UI State: Reset
-            submitBtn.disabled = false;
-            submitBtn.classList.replace('bg-blue-400', 'bg-blue-600');
-            submitText.textContent = 'ลงชื่อเข้าใช้';
-            loadingIcon.classList.add('hidden');
+    // ==========================================
+    // 3. ดึงข้อมูลผู้ลงทะเบียนแบบ Real-time
+    // ==========================================
+    if (registrantList) {
+        if (isConfigured && db) {
+            const q = query(collection(db, "campora_registrations"), orderBy("createdAt", "desc"));
+            onSnapshot(q, (snapshot) => {
+                const items = [];
+                snapshot.forEach((doc) => items.push(doc.data()));
+                renderRegistrantList(items);
+            }, (error) => {
+                registrantList.innerHTML = `<div class="text-center py-6 text-red-500 text-sm">ไม่สามารถโหลดข้อมูลได้: ${error.message}</div>`;
+            });
+        } else {
+            // โหลดข้อมูลตัวอย่างจาก LocalStorage หากยังไม่ต่อ Firebase
+            renderLocalDemo();
         }
-    });
+    }
 
-    // 3. ฟังก์ชันสร้าง Toast Notification แทนที่การใช้ alert() แบบเดิมๆ
-    function showToast(message, type = 'error') {
-        const toastContainer = document.getElementById('toast-container');
-        const toast = document.createElement('div');
-        
-        // กำหนดสีตามประเภท (Error = แดง, Success = เขียว)
-        const bgColor = type === 'error' ? 'bg-red-50' : 'bg-emerald-50';
-        const borderColor = type === 'error' ? 'border-red-200' : 'border-emerald-200';
-        const textColor = type === 'error' ? 'text-red-800' : 'text-emerald-800';
-        const iconColor = type === 'error' ? 'text-red-500' : 'text-emerald-500';
+    function renderRegistrantList(items) {
+        if (!registrantList) return;
+        totalCount.textContent = `${items.length} คน`;
 
-        const iconSvg = type === 'error' 
-            ? `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />`
-            : `<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />`;
+        if (items.length === 0) {
+            registrantList.innerHTML = `<div class="text-center py-10 text-slate-400 text-sm">ยังไม่มีผู้ลงทะเบียน เป็นคนแรกเลย!</div>`;
+            return;
+        }
 
-        toast.className = `flex items-center w-full max-w-sm p-4 rounded-xl border shadow-lg ${bgColor} ${borderColor} toast-enter pointer-events-auto`;
-        
-        toast.innerHTML = `
-            <div class="inline-flex items-center justify-center flex-shrink-0 w-8 h-8 rounded-lg ${iconColor}">
-                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">${iconSvg}</svg>
+        registrantList.innerHTML = items.map(item => `
+            <div class="p-4 rounded-xl border border-slate-100 bg-slate-50 flex justify-between items-center">
+                <div>
+                    <div class="flex items-center gap-2">
+                        <span class="font-semibold text-slate-900 text-sm">${escapeHTML(item.fullName)}</span>
+                        <span class="text-[11px] px-2 py-0.5 rounded-full bg-orange-100 text-orange-700 font-medium">${escapeHTML(item.role)}</span>
+                    </div>
+                    <p class="text-xs text-slate-500 mt-1">รหัส/ร้าน: ${escapeHTML(item.userIdCode)} | แผนก: ${escapeHTML(item.department)}</p>
+                    <p class="text-xs text-slate-400 mt-0.5">${escapeHTML(item.session)}</p>
+                </div>
+                <span class="text-emerald-600 bg-emerald-50 text-xs font-semibold px-2.5 py-1 rounded-lg">ลงทะเบียนแล้ว</span>
             </div>
-            <div class="ml-3 text-sm font-medium ${textColor}">${message}</div>
-            <button type="button" class="ml-auto -mx-1.5 -my-1.5 p-1.5 inline-flex items-center justify-center h-8 w-8 rounded-lg hover:bg-black/5 ${textColor}" onclick="this.parentElement.remove()">
-                <span class="sr-only">Close</span>
-                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-                </svg>
-            </button>
-        `;
+        `).join('');
+    }
 
-        toastContainer.appendChild(toast);
+    // ฟังก์ชันสำรองสำหรับทดสอบก่อนใส่ Firebase Config
+    function saveToLocalDemo(data) {
+        const existing = JSON.parse(localStorage.getItem('campora_demo_reg') || '[]');
+        existing.unshift(data);
+        localStorage.setItem('campora_demo_reg', JSON.stringify(existing));
+        renderLocalDemo();
+    }
 
-        // ตั้งเวลาลบ Toast ออกอัตโนมัติ (3 วินาที)
-        setTimeout(() => {
-            toast.classList.replace('toast-enter', 'toast-exit');
-            setTimeout(() => toast.remove(), 300); // รอให้อนิเมชั่นจบก่อนลบ DOM
-        }, 3000);
+    function renderLocalDemo() {
+        const existing = JSON.parse(localStorage.getItem('campora_demo_reg') || '[]');
+        renderRegistrantList(existing);
     }
 });
+
+// ฟังก์ชันป้องกัน XSS
+function escapeHTML(str) {
+    return String(str).replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', "'": '&#39;', '"': '&quot;'
+    }[tag]));
+}
+
+// ฟังก์ชันแจ้งเตือน Toast
+function showToast(message, type = 'success') {
+    const container = document.getElementById('toast-container');
+    if (!container) return;
+
+    const toast = document.createElement('div');
+    const isSuccess = type === 'success';
+    toast.className = `toast-enter pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl shadow-lg border text-sm font-medium ${
+        isSuccess ? 'bg-emerald-50 border-emerald-200 text-emerald-800' : 'bg-red-50 border-red-200 text-red-800'
+    }`;
+    toast.innerHTML = `
+        <span>${isSuccess ? '✅' : '❌'}</span>
+        <span>${message}</span>
+    `;
+    container.appendChild(toast);
+    setTimeout(() => toast.remove(), 3500);
+}
